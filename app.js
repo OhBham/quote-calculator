@@ -130,7 +130,10 @@ var DEFAULT_SETTINGS = {
 
 /* ------------------------- pure pricing --------------------------- */
 
-function round2(n) { return Math.round(n * 100) / 100; }
+/* Round to cents. The tiny epsilon counters binary float error so a
+ * value like 1.005 (stored as 1.0049999999999999) rounds up to 1.01
+ * the way a person doing the math would, instead of down to 1.00. */
+function round2(n) { return Math.round((n + 1e-9) * 100) / 100; }
 
 /* Effective price table: defaults merged with any user-edited prices
  * stored in settings (settings.materialPrices[materialKey][inches]). */
@@ -209,16 +212,20 @@ function priceLineItem(item, settings, materials) {
   var laborMinutes = settings.setupMinutes + settings.handlingMinutes * item.qty;
   var labor = (laborMinutes / 60) * settings.shopRate;
 
-  var subtotal = material + cutting + bends + finish + labor;
-  return {
+  /* Round each cost to cents first, then sum the rounded values, so the
+   * line total always equals the sum of the numbers shown in the table.
+   * (Rounding the raw sum instead could leave the total 1 cent off the
+   * visible components, e.g. 13.19 + 4.80 + 20.58 showing a 38.58 total.) */
+  var r = {
     areaSqFt: round2(totalArea),
     material: round2(material),
     cutting: round2(cutting),
     bends: round2(bends),
     finish: round2(finish),
-    labor: round2(labor),
-    subtotal: round2(subtotal)
+    labor: round2(labor)
   };
+  r.subtotal = round2(r.material + r.cutting + r.bends + r.finish + r.labor);
+  return r;
 }
 
 /* Price a whole quote. Returns per-item breakdowns plus quote totals. */
@@ -313,6 +320,7 @@ function loadSettings() {
     var raw = localStorage.getItem(LS_SETTINGS);
     if (!raw) return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
     var s = JSON.parse(raw);
+    if (!s || typeof s !== 'object' || Array.isArray(s)) return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
     var out = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), s);
     return out;
   } catch (e) {
@@ -322,14 +330,20 @@ function loadSettings() {
 function saveSettings(s) { try { localStorage.setItem(LS_SETTINGS, JSON.stringify(s)); } catch (e) {} }
 
 function loadSavedQuotes() {
-  try { return JSON.parse(localStorage.getItem(LS_QUOTES) || '[]'); } catch (e) { return []; }
+  try {
+    var parsed = JSON.parse(localStorage.getItem(LS_QUOTES) || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) { return []; }
 }
 function saveSavedQuotes(list) { try { localStorage.setItem(LS_QUOTES, JSON.stringify(list)); } catch (e) {} }
 
 function loadCurrent() {
   try {
     var raw = localStorage.getItem(LS_CURRENT);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && Array.isArray(parsed.items)) return parsed;
+    }
   } catch (e) {}
   return sampleQuote();
 }
@@ -357,7 +371,9 @@ if (typeof document !== 'undefined') {
 
   var $ = function (id) { return document.getElementById(id); };
 
-  function money(n) { return '$' + n.toFixed(2); }
+  function money(n) {
+    return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
