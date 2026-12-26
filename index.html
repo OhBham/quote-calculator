@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuoteSheet — Instant Quoting for a Small Sheet-Metal Fab Shop</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark">&#9638;</span>
+      <div>
+        <strong>QuoteSheet</strong>
+        <small>Instant fab quoting</small>
+      </div>
+    </div>
+    <nav class="nav">
+      <button class="nav-btn active" data-view="builder">Quote Builder</button>
+      <button class="nav-btn" data-view="saved">Saved Quotes <span class="badge" id="savedBadge"></span></button>
+      <button class="nav-btn" data-view="settings">Pricing Settings</button>
+    </nav>
+    <div class="side-foot">
+      <p>Quotes live in your browser (localStorage). Nothing is sent anywhere. Export CSV or print a quote to hand to a customer.</p>
+      <p>Rates are editable placeholders. Check them against your real supplier prices before quoting a paying job.</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1 id="viewTitle">Quote Builder</h1>
+      <div class="top-actions">
+        <button id="saveQuoteBtn" type="button" class="primary">Save quote</button>
+        <button id="exportCsvBtn" type="button">Export quote CSV</button>
+        <button id="printBtn" type="button">Print quote</button>
+        <button id="newQuoteBtn" type="button">New quote</button>
+      </div>
+    </header>
+
+    <!-- BUILDER -->
+    <section id="view-builder" class="view active">
+      <div class="card">
+        <h2>Quote details</h2>
+        <div class="form-grid">
+          <div class="field full">
+            <label for="quoteName">Quote name</label>
+            <input type="text" id="quoteName" value="Sample Quote — Bracket batch + bus bars" maxlength="120">
+          </div>
+          <div class="field">
+            <label for="customerName">Customer (optional)</label>
+            <input type="text" id="customerName" placeholder="e.g. Customer name" maxlength="120">
+          </div>
+          <div class="field">
+            <label for="quoteDate">Date</label>
+            <input type="date" id="quoteDate">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Add a line item</h2>
+        <form id="itemForm" novalidate>
+          <div class="form-grid">
+            <div class="field full">
+              <label for="itemName">Part name</label>
+              <input type="text" id="itemName" placeholder="e.g. Mounting bracket" maxlength="120" required>
+            </div>
+            <div class="field">
+              <label for="itemMaterial">Material</label>
+              <select id="itemMaterial"></select>
+            </div>
+            <div class="field">
+              <label for="itemThickness">Thickness</label>
+              <select id="itemThickness"></select>
+            </div>
+            <div class="field">
+              <label for="itemLength">Length (in)</label>
+              <input type="number" id="itemLength" min="0" step="0.01" placeholder="e.g. 4" required>
+            </div>
+            <div class="field">
+              <label for="itemWidth">Width (in)</label>
+              <input type="number" id="itemWidth" min="0" step="0.01" placeholder="e.g. 2" required>
+            </div>
+            <div class="field">
+              <label for="itemQty">Quantity</label>
+              <input type="number" id="itemQty" min="1" step="1" value="1" required>
+            </div>
+            <div class="field">
+              <label for="itemCutLength">Cut length / perimeter per part (in)</label>
+              <input type="number" id="itemCutLength" min="0" step="0.01" placeholder="e.g. 12" required>
+            </div>
+            <div class="field">
+              <label for="itemBends">Bends per part</label>
+              <input type="number" id="itemBends" min="0" step="1" value="0" required>
+            </div>
+            <div class="field">
+              <label for="itemFinish">Finish</label>
+              <select id="itemFinish">
+                <option value="none">None</option>
+                <option value="deburr">Deburr</option>
+                <option value="powder">Powder coat</option>
+                <option value="anodize">Anodize (aluminum only)</option>
+              </select>
+            </div>
+          </div>
+          <p class="form-error" id="itemError"></p>
+          <div class="modal-actions">
+            <button type="button" id="cancelEditBtn" class="small" hidden>Cancel edit</button>
+            <button type="submit" class="primary" id="addItemBtn">+ Add line item</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card table-wrap">
+        <h2>Line items</h2>
+        <table class="table" id="itemsTable">
+          <thead>
+            <tr>
+              <th>Part</th><th>Material</th><th class="num">Qty</th><th class="num">Material</th>
+              <th class="num">Cutting</th><th class="num">Bends</th><th class="num">Finish</th>
+              <th class="num">Labor</th><th class="num">Line total</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="itemsBody"></tbody>
+        </table>
+        <p class="hint" id="itemsEmpty">No line items yet. Add one above, or load the seeded sample quote.</p>
+      </div>
+
+      <div class="card" id="summaryCard">
+        <h2>Quote summary</h2>
+        <dl class="kv" id="summaryBox"></dl>
+        <label class="rush-row">
+          <input type="checkbox" id="rushToggle"> Rush job — apply rush multiplier
+          <span class="muted" id="rushNote"></span>
+        </label>
+        <p class="hint">Totals update live as you add or edit items. Markup and the rush multiplier are set in Pricing Settings.</p>
+      </div>
+    </section>
+
+    <!-- SAVED QUOTES -->
+    <section id="view-saved" class="view">
+      <div class="toolbar">
+        <p class="grow">Quotes saved in this browser. Load one to keep editing it, or delete it when the job is done.</p>
+      </div>
+      <div class="card table-wrap">
+        <table class="table" id="savedTable">
+          <thead>
+            <tr><th>Quote</th><th>Customer</th><th>Date</th><th class="num">Items</th><th class="num">Total</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="savedBody"></tbody>
+        </table>
+        <p class="hint" id="savedEmpty" hidden>No saved quotes yet.</p>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="view-settings" class="view">
+      <div class="card">
+        <h2>Shop rates</h2>
+        <p class="hint">These are editable placeholder defaults. Change them to match your real costs and they apply to every new quote immediately.</p>
+        <div class="form-grid" id="ratesForm">
+          <div class="field">
+            <label for="setShopRate">Shop / labor rate ($/hr)</label>
+            <input type="number" id="setShopRate" min="0" step="0.5">
+          </div>
+          <div class="field">
+            <label for="setSetupMin">Setup time per line item (min)</label>
+            <input type="number" id="setSetupMin" min="0" step="1">
+          </div>
+          <div class="field">
+            <label for="setHandlingMin">Handling time per part (min)</label>
+            <input type="number" id="setHandlingMin" min="0" step="0.5">
+          </div>
+          <div class="field">
+            <label for="setBendRate">Bend cost ($/bend)</label>
+            <input type="number" id="setBendRate" min="0" step="0.05">
+          </div>
+          <div class="field">
+            <label for="setDeburrRate">Deburr ($/part)</label>
+            <input type="number" id="setDeburrRate" min="0" step="0.05">
+          </div>
+          <div class="field">
+            <label for="setPowderRate">Powder coat ($/sq ft)</label>
+            <input type="number" id="setPowderRate" min="0" step="0.05">
+          </div>
+          <div class="field">
+            <label for="setAnodizeRate">Anodize ($/sq ft, aluminum only)</label>
+            <input type="number" id="setAnodizeRate" min="0" step="0.05">
+          </div>
+          <div class="field">
+            <label for="setMarkup">Markup (%)</label>
+            <input type="number" id="setMarkup" min="0" step="1">
+          </div>
+          <div class="field">
+            <label for="setRush">Rush multiplier (×)</label>
+            <input type="number" id="setRush" min="1" step="0.05">
+          </div>
+        </div>
+        <h2 class="subhead">Cutting rate by material ($ per linear inch)</h2>
+        <div class="form-grid" id="cutRatesForm"></div>
+        <h2 class="subhead">Material price ($ per sq ft) by thickness</h2>
+        <p class="hint">Edit any price. Copper plasma cutting stays outsourced (see README) — that affects who cuts it, not the price math here.</p>
+        <div id="priceTables"></div>
+        <div class="modal-actions">
+          <button type="button" id="resetSettingsBtn" class="danger">Reset all rates to defaults</button>
+          <button type="button" id="saveSettingsBtn" class="primary">Save settings</button>
+        </div>
+        <p class="form-error" id="settingsError"></p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
