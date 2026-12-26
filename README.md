@@ -47,7 +47,7 @@ anywhere.
 
 ## Screenshots
 
-Screenshots are coming once the live demo is up.
+![QuoteSheet quote builder](screenshots/quotesheet-quote.png)
 
 ## Features
 
