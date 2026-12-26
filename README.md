@@ -14,6 +14,16 @@ Companion project to **ShopStock** (demand forecasting and inventory for
 the same shop), in the same repo family. ShopStock answers "what do I have
 and what should I order"; QuoteSheet answers "what do I charge."
 
+## Live demo
+
+Try it here: https://ohbham.github.io/quote-calculator/
+
+The demo runs entirely in your browser with sample data. Nothing is uploaded anywhere.
+
+## Why I built this
+
+I work as a Customer Success Manager at Amazon Vendor Services, managing 20 vendor accounts and an $850M+ portfolio, and I am also building a one-person sheet-metal manufacturing venture with cutting outsourced through SendCutSend while I work toward my own plasma table. Vendors lose jobs or margin on slow or sloppy quotes. I built QuoteSheet so quoting takes minutes with the math shown, and a customer gets a clean quote while the job is still fresh.
+
 ## Who it is for
 
 A one-person fabrication shop that buys material in sheets, cuts parts to
@@ -34,6 +44,10 @@ No build step, no server, no dependencies. Two options:
 Your quotes and pricing settings are stored in the browser's localStorage,
 so they persist between visits on the same machine. Nothing is sent
 anywhere.
+
+## Screenshots
+
+Screenshots are coming once the live demo is up.
 
 ## Features
 
